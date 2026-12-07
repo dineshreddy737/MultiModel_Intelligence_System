@@ -1,0 +1,27 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: policytrace
+      POSTGRES_PASSWORD: policytrace
+      POSTGRES_DB: policytrace
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['policytrace-db:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U policytrace']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://policytrace:policytrace@db:5432/policytrace
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      OPENAI_ANSWER_MODEL: ${OPENAI_ANSWER_MODEL:-gpt-4o-mini}
+    ports: ['8000:8000']
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  policytrace-db:
